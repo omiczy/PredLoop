@@ -1,0 +1,7 @@
+reference_id	track_sample	merged_bw_dir	raw_bw_dir	observed_loop_sample	compartment_tsv	tad_tsv
+ref_a	a1	data/a/merged	-	a1	data/a/a1.compartment.tsv	data/a/a1.tad.tsv
+ref_a	a2	data/a/merged	-	a2	data/a/a2.compartment.tsv	data/a/a2.tad.tsv
+ref_a	a3	data/a/merged	-	a3	data/a/a3.compartment.tsv	data/a/a3.tad.tsv
+ref_a	a4	data/a/merged	-	a4	data/a/a4.compartment.tsv	data/a/a4.tad.tsv
+ref_b	b1	data/b/merged	-	b1	-	-
+ref_c	c_tracks	data/c/merged	-	-	-	-

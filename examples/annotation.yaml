@@ -1,0 +1,8 @@
+# Relative to this YAML file. Map each track prefix to its annotation files.
+annotation_root: data/a
+files:
+  a1: {compartment: a1.compartment.tsv, tad: a1.tad.tsv}
+  a2: {compartment: a2.compartment.tsv, tad: a2.tad.tsv}
+  a3: {compartment: a3.compartment.tsv, tad: a3.tad.tsv}
+  a4: {compartment: a4.compartment.tsv, tad: a4.tad.tsv}
+samples: {a1: a1, a2: a2, a3: a3, a4: a4}

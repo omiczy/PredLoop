@@ -1,0 +1,59 @@
+# Standalone multi-species input. Each path starts at this file.
+# Select the split on the command line with --SPLIT chromosome or holdout_species.
+omics: [ATAC, CG, CHG, CHH, H3K4me3, H3K27me3]
+ablation_yaml: ablation.yaml
+split:
+  test_fraction: 0.15
+  seed: 42
+  holdout_species:
+    train: [sp_a, sp_b]
+    test: [sp_c]
+settings:
+  model: lightgbm
+  features: all_omics,all_kmer,gc,log_dist
+  radius: 1500
+  window_size: 3000
+  k_sizes: [3]
+  negative_multiplier: 1
+  negative_oversample: 4
+  negative_seed: 42
+  loop_sample_seed: 42
+  cv: 5
+  inner_cv: 5
+  seeds: [42, 1024, 2023, 8888, 2024]
+  training_weight: equal_species
+  ablation_estimator: lightgbm
+species:
+  sp_a:
+    assembly_id: assembly_a_v1
+    fasta: data/a/genome.fa
+    fai: data/a/genome.fa.fai
+    loop_file: data/a/loops.tsv
+    min_support: 1
+    train_loops: 2000
+    test_loops: 500
+    samples:
+      a1: data/a/merged
+      a2: data/a/merged
+      a3: data/a/merged
+      a4: data/a/merged
+  sp_b:
+    assembly_id: assembly_b_v1
+    fasta: data/b/genome.fa
+    fai: data/b/genome.fa.fai
+    loop_file: data/b/loops.tsv
+    min_support: 1
+    train_loops: 2000
+    test_loops: 500
+    samples: {b1: data/b/merged}
+  sp_c:
+    assembly_id: assembly_c_v1
+    fasta: data/c/genome.fa
+    fai: data/c/genome.fa.fai
+    loop_file: data/c/loops.tsv
+    min_support: 1
+    train_loops: 2000
+    test_loops: 500
+    # Two loop sources share one set of tracks.
+    loop_samples: [c1_hic, c2_hic]
+    samples: {c_tracks: data/c/merged}

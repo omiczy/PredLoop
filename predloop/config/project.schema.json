@@ -1,0 +1,422 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PredLoop project v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "samples", "omics", "references", "features", "sampling", "training", "experiments"],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "samples": { "$ref": "#/$defs/path" },
+    "omics": { "$ref": "#/$defs/ids" },
+    "references": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/reference" }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window_bp", "include"],
+      "properties": {
+        "window_bp": {
+          "type": "integer",
+          "minimum": 2,
+          "multipleOf": 2,
+          "default": 3000
+        },
+        "k_sizes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "default": [
+            3
+          ]
+        },
+        "include": {
+          "$ref": "#/$defs/ids",
+          "description": "Only selected k-mer features or planned k-mer ablations trigger automatic GATC control."
+        }
+      }
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dedup_bp", "blacklist_bp", "negative_multiplier", "oversample", "seed"],
+      "properties": {
+        "dedup_bp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blacklist_bp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "negative_multiplier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "oversample": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cv", "inner_cv", "seeds", "bootstrap", "permutations"],
+      "properties": {
+        "cv": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "inner_cv": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "seeds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "bootstrap": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "permutations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hyperparameters": { "$ref": "#/$defs/path" }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "matched": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["groups", "attempts_per_pair"],
+          "properties": {
+            "groups": { "$ref": "#/$defs/groups" },
+            "attempts_per_pair": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "explain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["test_rows", "background_rows", "repeats"],
+          "properties": {
+            "test_rows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "background_rows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "repeats": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "ablate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "models"],
+          "properties": {
+            "file": { "$ref": "#/$defs/path" },
+            "models": { "$ref": "#/$defs/models" }
+          }
+        }
+      }
+    },
+    "experiments": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/experiment" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["lightgbm", "xgboost", "randomforest", "catboost", "mlp", "transformer", "hybrid_cnn"] }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["species_id", "assembly_id", "fasta", "loops", "loop_samples"],
+      "properties": {
+        "species_id": { "$ref": "#/$defs/id" },
+        "assembly_id": { "$ref": "#/$defs/id" },
+        "fasta": { "$ref": "#/$defs/path" },
+        "fai": { "$ref": "#/$defs/path" },
+        "loops": { "$ref": "#/$defs/path" },
+        "loop_samples": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": ["hierarchical", "common", "specific", "all"],
+          "default": "hierarchical"
+        },
+        "tiers": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": { "enum": ["common", "specific"] }
+        }
+      },
+      "then": {
+        "not": { "required": ["tiers"] }
+      }
+    },
+    "split": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method"],
+          "properties": {
+            "method": { "const": "chromosome" },
+            "test_fraction": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "default": 0.15
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 42
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "train_species", "test_species"],
+          "properties": {
+            "method": { "const": "holdout_species" },
+            "train_species": { "$ref": "#/$defs/ids" },
+            "test_species": { "$ref": "#/$defs/ids" }
+          }
+        }
+      ]
+    },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "references", "models", "analyses"],
+      "properties": {
+        "task": { "enum": ["standard", "structure", "multi_species"] },
+        "references": { "$ref": "#/$defs/ids" },
+        "groups": {
+          "oneOf": [
+            { "const": "all" },
+            { "$ref": "#/$defs/groups" }
+          ],
+          "default": "all"
+        },
+        "labels": { "$ref": "#/$defs/labels" },
+        "per_reference": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/perReference" }
+        },
+        "split": { "$ref": "#/$defs/split" },
+        "sampling_order": {
+          "enum": ["by_split", "pooled_then_split"],
+          "description": "pooled_then_split for single-reference, by_split for multiple species."
+        },
+        "shortfall": {
+          "enum": ["fail", "keep_partial", "site_matched"],
+          "description": "Omit to use the sampler for the selected task and GATC setting."
+        },
+        "gatc": {
+          "type": "string",
+          "enum": ["YES", "NO"],
+          "description": "Quote YES and NO in YAML. If absent, enable only when primary features or a planned ablation use k-mers."
+        },
+        "min_gatc": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 2,
+          "description": "Minimum complete GATC sites in each anchor when control is active."
+        },
+        "models": { "$ref": "#/$defs/models" },
+        "weighting": {
+          "enum": ["none", "equal_species"],
+          "default": "none"
+        },
+        "threshold": {
+          "enum": ["fixed_0.5", "oof_balanced_accuracy", "oof_species_macro"],
+          "default": "fixed_0.5"
+        },
+        "analyses": {
+          "type": "array",
+          "minItems": 0,
+          "uniqueItems": true,
+          "items": { "enum": ["matched", "explain", "ablate"] }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "task": { "const": "standard" }
+            }
+          },
+          "then": {
+            "properties": {
+              "references": { "maxItems": 1 },
+              "split": {
+                "properties": {
+                  "method": { "const": "chromosome" }
+                }
+              }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["groups"] },
+                { "required": ["per_reference"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "task": { "const": "structure" }
+            }
+          },
+          "then": {
+            "properties": {
+              "references": { "maxItems": 1 },
+              "split": {
+                "properties": {
+                  "method": { "const": "chromosome" }
+                }
+              }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["per_reference"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "task": { "const": "multi_species" }
+            }
+          },
+          "then": {
+            "required": ["per_reference"],
+            "properties": {
+              "references": { "minItems": 2 },
+              "sampling_order": { "const": "by_split" }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["labels"] },
+                { "required": ["groups"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["gatc"],
+            "properties": {
+              "gatc": { "const": "NO" }
+            }
+          },
+          "then": {
+            "properties": {
+              "shortfall": {
+                "not": { "const": "site_matched" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["A_A", "B_B", "inTAD", "outTAD"] }
+    },
+    "perReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_support"],
+      "properties": {
+        "min_support": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "train_loops": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "test_loops": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

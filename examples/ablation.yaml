@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../predloop/config/ablation.schema.json
+# One recipe for all three tasks. Each layer refits on the same pairs and folds.
+# If ablate is planned, the k-mer layers below count toward the initial GATC decision.
+# Each layer inherits the experiment's GATC policy. There is no per-layer override.
+aliases:
+  WGBS: [CG, CHG, CHH]
+geometry: [gc1, gc2, gc, log_dist, cis]
+layers:
+  - name: methylation
+    features: [WGBS, geometry]
+  - name: accessibility
+    features: [WGBS, ATAC, geometry]
+  - name: active_mark
+    features: [WGBS, ATAC, H3K4me3, geometry]
+  - name: full_omics
+    features: [WGBS, ATAC, H3K4me3, H3K27me3, geometry]
+  - name: full_omics_2mer
+    features: [WGBS, ATAC, H3K4me3, H3K27me3, 2mer, geometry]
+  - name: full_omics_3mer
+    features: [WGBS, ATAC, H3K4me3, H3K27me3, 3mer, geometry]
+  - name: full_omics_4mer
+    features: [WGBS, ATAC, H3K4me3, H3K27me3, 4mer, geometry]
+  - name: full_omics_5mer
+    features: [WGBS, ATAC, H3K4me3, H3K27me3, 5mer, geometry]
+  - name: full_omics_6mer
+    features: [WGBS, ATAC, H3K4me3, H3K27me3, 6mer, geometry]

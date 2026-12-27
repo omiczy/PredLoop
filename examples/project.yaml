@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=../predloop/config/project.schema.json
+# All identifiers and paths are fictional. Paths start at this file.
+schema_version: 2
+samples: samples.tsv
+omics: [ATAC, CG, CHG, CHH, H3K4me3, H3K27me3]
+
+# The sample sheet maps bigWig prefixes and annotations to these references.
+references:
+  ref_a:
+    species_id: sp_a
+    assembly_id: assembly_a_v1
+    fasta: data/a/genome.fa
+    loops: data/a/loops.tsv
+    loop_samples: [a1, a2, a3, a4]
+  ref_b:
+    species_id: sp_b
+    assembly_id: assembly_b_v1
+    fasta: data/b/genome.fa
+    loops: data/b/loops.tsv
+    loop_samples: [b1]
+  ref_c:
+    species_id: sp_c
+    assembly_id: assembly_c_v1
+    fasta: data/c/genome.fa
+    loops: data/c/loops.tsv
+    loop_samples: [c1_hic, c2_hic]
+
+# Shared settings. The matching window and the feature window have the same width.
+features:
+  window_bp: 3000
+  k_sizes: [3]
+  include: [all_omics, all_kmer, gc, log_dist]
+sampling:
+  dedup_bp: 1500
+  blacklist_bp: 10000
+  negative_multiplier: 1
+  oversample: 4
+  seed: 42
+training:
+  cv: 5
+  inner_cv: 5
+  seeds: [42, 1024, 2023, 8888, 2024]
+  bootstrap: 1000
+  permutations: 100
+
+# A section here only supplies settings. Each experiment opts in via analyses.
+analysis:
+  matched:  # Optional frozen-model comparison after Step 6, independent of task: structure.
+    groups: [A_A, B_B, inTAD, outTAD]
+    attempts_per_pair: 512
+  explain:
+    test_rows: 640
+    background_rows: 8
+    repeats: 10
+  ablate:
+    file: ablation.yaml
+    models: [lightgbm]
+
+experiments:
+  # Single-reference tasks split by chromosome in Step5.
+  # Omit shortfall to select the policy for the requested sampling settings.
+  # --TASK standard --MODE hierarchical
+  # No gatc field: k-mers in the primary model or a planned ablation activate YES.
+  # Add matched to analyses to run the paired control test on frozen models.
+  single:
+    task: standard
+    references: [ref_a]
+    labels:
+      mode: hierarchical
+      tiers: {1_Common_Core: 4, 2_Conserved_High: 3, 3_Responsive_Mid: 2, 4_Individual_All: 1}
+    split: {method: chromosome, test_fraction: 0.15, seed: 42}
+    sampling_order: pooled_then_split
+    models: [lightgbm, xgboost]
+    weighting: none
+    threshold: fixed_0.5
+    analyses: [explain, ablate]
+
+  # --TASK structure --GROUP all --MODE hierarchical --GATC YES
+  # Replace all with [A_A, B_B] to train only within compartments.
+  spatial:
+    task: structure
+    references: [ref_a]
+    groups: all
+    labels:
+      mode: hierarchical
+      tiers: {1_Common_Core: 4, 2_Conserved_High: 3, 3_Responsive_Mid: 2, 4_Individual_All: 1}
+    split: {method: chromosome, test_fraction: 0.15, seed: 42}
+    sampling_order: pooled_then_split
+    gatc: "YES"
+    min_gatc: 2
+    models: [lightgbm]
+    weighting: none
+    threshold: fixed_0.5
+    analyses: [explain, ablate]
+
+  # --TASK multi_species --SPLIT chromosome --GATC NO
+  # Positive caps count distinct pairs before expansion over track samples.
+  joint:
+    task: multi_species
+    references: [ref_a, ref_b, ref_c]
+    per_reference:
+      ref_a: {min_support: 1, train_loops: 2000, test_loops: 500}
+      ref_b: {min_support: 1, train_loops: 2000, test_loops: 500}
+      ref_c: {min_support: 1, train_loops: 2000, test_loops: 500}
+    split: {method: chromosome, test_fraction: 0.15, seed: 42}
+    sampling_order: by_split
+    gatc: "NO"
+    models: [lightgbm]
+    weighting: equal_species
+    threshold: oof_species_macro
+    analyses: [explain, ablate]
+
+  # --TASK multi_species --SPLIT holdout_species --GATC NO
+  # Keep the same GATC policy as joint. ref_c is used only for testing.
+  transfer:
+    task: multi_species
+    references: [ref_a, ref_b, ref_c]
+    per_reference:
+      ref_a: {min_support: 1, train_loops: 2000}
+      ref_b: {min_support: 1, train_loops: 2000}
+      ref_c: {min_support: 1, test_loops: 500}
+    split:
+      method: holdout_species
+      train_species: [sp_a, sp_b]
+      test_species: [sp_c]
+    sampling_order: by_split
+    gatc: "NO"
+    models: [lightgbm]
+    weighting: equal_species
+    threshold: oof_species_macro
+    analyses: [explain, ablate]

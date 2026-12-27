@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "predloop-pipeline"
+version = "0.3.2"
+description = "Chromatin loop prediction with single-reference, structural and multi-species tasks"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["PyYAML>=6.0"]
+
+[project.optional-dependencies]
+compute = [
+  "numpy", "scipy", "pandas", "scikit-learn", "joblib", "pyBigWig", "pysam",
+  "torch", "xgboost", "lightgbm", "catboost", "shap", "matplotlib", "seaborn",
+]
+
+[project.scripts]
+predloop = "predloop.pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["predloop", "predloop.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+predloop = ["config/*.yaml", "config/*.json"]
+
+[tool.ruff]
+line-length = 108
+target-version = "py311"
